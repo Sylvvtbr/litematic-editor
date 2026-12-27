@@ -1,0 +1,48 @@
+CATALOGO DE BLOCOS — MINECRAFT JAVA EDITION
+Referência consultada em: 27/12/2026
+
+VERSÃO DE REFERÊNCIA
+Java Edition 26.4.1
+
+ESCOPO
+A referência consultada informa 1.311 entradas de blocos para Java 26.4.1.
+Dessas, 157 não possuem forma de item (não podem ser obtidas como item
+normalmente e podem exigir comandos, geração do mundo ou mecanismos internos).
+
+IMPORTANTE — LIMITAÇÃO DESTA CÓPIA
+Este arquivo NÃO contém as 1.311 linhas do catálogo. Não vou apresentar uma
+lista parcial como se fosse completa. A página consultada disponibiliza a
+tabela integral e um botão para baixar os dados em CSV, mas a extração do
+arquivo CSV não ficou disponível nesta sessão. Por isso, este TXT registra
+a fonte exata e o procedimento para obter a lista integral sem omissões.
+
+CATÁLOGO INTEGRAL
+https://craftingcodex.com/tools/items/block-ids
+
+Na página:
+1. Selecione Java Edition.
+2. Selecione a versão 26.4.1 (ou a versão mais recente instalada).
+3. Mantenha "All blocks" selecionado.
+4. Use "Download this list (.csv)" para baixar as 1.311 entradas.
+5. A tabela apresenta o nome do bloco e seu ID técnico, por exemplo:
+   Acacia Planks — minecraft:acacia_planks
+   Barrier — minecraft:barrier
+   Air — minecraft:air
+
+SOBRE OS IDs
+Os IDs técnicos da Java Edition usam o formato minecraft:nome_do_bloco.
+Eles podem ser usados em comandos como /setblock e /fill.
+A partir da versão 1.13, as variantes passaram a ter IDs próprios.
+
+FONTE DE CONFERÊNCIA
+Minecraft: Java Edition 26.4 — anúncio oficial:
+https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4
+
+Base de dados consultada:
+Crafting Codex — Minecraft Block IDs
+https://craftingcodex.com/tools/items/block-ids
+
+Nota: os nomes exibidos na tabela de referência estão em inglês. A tradução
+para português pode variar entre traduções oficiais, nomes comunitários e
+termos técnicos. Para uma lista PT-BR/ID realmente completa, cada uma das
+1.311 entradas precisa ser traduzida e conferida individualmente.

@@ -1,0 +1,27 @@
+[package]
+name = "litematic-editor"
+version = "0.1.0"
+edition = "2021"
+description = "Editor de materiais para arquivos .litematic (Minecraft Java Edition)"
+
+[dependencies]
+eframe = "0.32"
+egui = "0.32"
+rfd = "0.15"
+fastnbt = "2.6"
+flate2 = "1"
+zip = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Globalization"] }
+
+[build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
