@@ -1,0 +1,161 @@
+{
+  "name": "Casa Medieval 3",
+  "items": [
+    {
+      "id": "minecraft:dirt",
+      "count": 102
+    },
+    {
+      "id": "minecraft:oak_slab",
+      "count": 59
+    },
+    {
+      "id": "minecraft:campfire",
+      "count": 7
+    },
+    {
+      "id": "minecraft:potion",
+      "count": 2
+    },
+    {
+      "id": "minecraft:spruce_slab",
+      "count": 310
+    },
+    {
+      "id": "minecraft:netherrack",
+      "count": 12
+    },
+    {
+      "id": "minecraft:spruce_fence",
+      "count": 54
+    },
+    {
+      "id": "minecraft:grass_block",
+      "count": 404
+    },
+    {
+      "id": "minecraft:cauldron",
+      "count": 1
+    },
+    {
+      "id": "minecraft:cobblestone",
+      "count": 151
+    },
+    {
+      "id": "minecraft:cobblestone_stairs",
+      "count": 47
+    },
+    {
+      "id": "minecraft:spruce_planks",
+      "count": 442
+    },
+    {
+      "id": "minecraft:oak_log",
+      "count": 99
+    },
+    {
+      "id": "minecraft:stripped_oak_log",
+      "count": 26
+    },
+    {
+      "id": "minecraft:jungle_stairs",
+      "count": 10
+    },
+    {
+      "id": "minecraft:oak_trapdoor",
+      "count": 36
+    },
+    {
+      "id": "minecraft:gray_stained_glass",
+      "count": 100
+    },
+    {
+      "id": "minecraft:oak_wood",
+      "count": 198
+    },
+    {
+      "id": "minecraft:bedrock",
+      "count": 1
+    },
+    {
+      "id": "minecraft:oak_stairs",
+      "count": 427
+    },
+    {
+      "id": "minecraft:andesite_slab",
+      "count": 3
+    },
+    {
+      "id": "minecraft:spruce_stairs",
+      "count": 60
+    },
+    {
+      "id": "minecraft:stripped_birch_log",
+      "count": 37
+    },
+    {
+      "id": "minecraft:iron_bars",
+      "count": 4
+    },
+    {
+      "id": "minecraft:dark_oak_slab",
+      "count": 98
+    },
+    {
+      "id": "minecraft:cobblestone_slab",
+      "count": 16
+    },
+    {
+      "id": "minecraft:dark_oak_trapdoor",
+      "count": 16
+    },
+    {
+      "id": "minecraft:dark_oak_stairs",
+      "count": 201
+    },
+    {
+      "id": "minecraft:spruce_fence_gate",
+      "count": 3
+    },
+    {
+      "id": "minecraft:andesite",
+      "count": 155
+    },
+    {
+      "id": "minecraft:lantern",
+      "count": 15
+    },
+    {
+      "id": "minecraft:calcite",
+      "count": 81
+    },
+    {
+      "id": "minecraft:spruce_door",
+      "count": 6
+    },
+    {
+      "id": "minecraft:dark_oak_log",
+      "count": 460
+    },
+    {
+      "id": "minecraft:coal_block",
+      "count": 1
+    },
+    {
+      "id": "minecraft:spruce_trapdoor",
+      "count": 97
+    },
+    {
+      "id": "minecraft:stripped_spruce_log",
+      "count": 28
+    },
+    {
+      "id": "minecraft:stone_bricks",
+      "count": 321
+    },
+    {
+      "id": "minecraft:mossy_cobblestone",
+      "count": 13
+    }
+  ]
+}

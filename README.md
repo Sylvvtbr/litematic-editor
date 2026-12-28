@@ -51,6 +51,11 @@ There are two tabs at the top: **Material List** (schematic editor) and
 4. Hover the mouse over an item to see an overlay breaking the quantity down into
    Shulker Boxes (27 stacks of 64), Stacks (64) and loose items — for example:
    `4 Shulkerbox + 1 Stack + 1 item = 6977`.
+5. Progress is **saved automatically** to
+   `%APPDATA%/LitematicEditor/checklist_state.json` (all loaded material lists,
+   their build multipliers and checked items), and restored on the next launch.
+   You can also use **Export checklist...** to write a portable progress file and
+   import it later through the same **Material JSONs** folder button (or drag & drop).
 
 ### Language
 
@@ -64,6 +69,7 @@ you switch manually or return to *Auto*. You can also force it with
 - [ ] 3D schematic previewer
 - [ ] Real-time material changes reflected in the previewer
 - [x] Item collection planner generator (checklist with multipliers and pack breakdown)
+- [ ] Mod support (if possible)
 - [ ] Future in-game integration with mods
 
 ## What is preserved / adjusted when saving

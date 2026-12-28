@@ -101,6 +101,8 @@ pub struct Strings {
     pub remove: &'static str,
     pub filter_json: &'static str,
     pub json_error: &'static str,
+    pub export_checklist: &'static str,
+    pub checklist_saved: &'static str,
 }
 
 impl Strings {
@@ -146,6 +148,8 @@ impl Strings {
                 remove: "Remover",
                 filter_json: "Listas de Materiais JSON",
                 json_error: "Erro ao adicionar JSON:",
+                export_checklist: "Exportar checklist...",
+                checklist_saved: "Progresso da checklist exportado!",
             },
             Lang::En => Self {
                 lang,
@@ -187,6 +191,8 @@ impl Strings {
                 remove: "Remove",
                 filter_json: "Material List JSONs",
                 json_error: "Error adding JSON:",
+                export_checklist: "Export checklist...",
+                checklist_saved: "Checklist progress exported!",
             },
         }
     }

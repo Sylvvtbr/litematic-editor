@@ -1,0 +1,121 @@
+{
+  "name": "Casa Medieval 4",
+  "items": [
+    {
+      "id": "minecraft:dirt",
+      "count": 65
+    },
+    {
+      "id": "minecraft:spruce_slab",
+      "count": 217
+    },
+    {
+      "id": "minecraft:spruce_fence",
+      "count": 44
+    },
+    {
+      "id": "minecraft:grass_block",
+      "count": 232
+    },
+    {
+      "id": "minecraft:cobbled_deepslate_slab",
+      "count": 2
+    },
+    {
+      "id": "minecraft:cobblestone",
+      "count": 99
+    },
+    {
+      "id": "minecraft:cobblestone_stairs",
+      "count": 6
+    },
+    {
+      "id": "minecraft:spruce_planks",
+      "count": 183
+    },
+    {
+      "id": "minecraft:oak_log",
+      "count": 124
+    },
+    {
+      "id": "minecraft:jungle_stairs",
+      "count": 54
+    },
+    {
+      "id": "minecraft:oak_trapdoor",
+      "count": 4
+    },
+    {
+      "id": "minecraft:gray_stained_glass",
+      "count": 64
+    },
+    {
+      "id": "minecraft:bedrock",
+      "count": 1
+    },
+    {
+      "id": "minecraft:oak_stairs",
+      "count": 106
+    },
+    {
+      "id": "minecraft:spruce_stairs",
+      "count": 95
+    },
+    {
+      "id": "minecraft:cobblestone_slab",
+      "count": 6
+    },
+    {
+      "id": "minecraft:dark_oak_slab",
+      "count": 46
+    },
+    {
+      "id": "minecraft:dark_oak_trapdoor",
+      "count": 4
+    },
+    {
+      "id": "minecraft:dark_oak_stairs",
+      "count": 125
+    },
+    {
+      "id": "minecraft:spruce_fence_gate",
+      "count": 4
+    },
+    {
+      "id": "minecraft:lantern",
+      "count": 14
+    },
+    {
+      "id": "minecraft:andesite",
+      "count": 117
+    },
+    {
+      "id": "minecraft:spruce_sign",
+      "count": 1
+    },
+    {
+      "id": "minecraft:calcite",
+      "count": 131
+    },
+    {
+      "id": "minecraft:dark_oak_log",
+      "count": 360
+    },
+    {
+      "id": "minecraft:spruce_door",
+      "count": 3
+    },
+    {
+      "id": "minecraft:spruce_trapdoor",
+      "count": 70
+    },
+    {
+      "id": "minecraft:stone_bricks",
+      "count": 47
+    },
+    {
+      "id": "minecraft:mossy_cobblestone",
+      "count": 15
+    }
+  ]
+}

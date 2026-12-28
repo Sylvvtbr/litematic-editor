@@ -50,6 +50,12 @@ No topo há duas abas: **Lista de Materiais** (edição da schematic) e
 4. Passe o mouse sobre um item para ver um overlay com a decomposição da
    quantidade em Shulkerboxes (27 stacks de 64), Stacks (64) e itens soltos —
    por exemplo: `4 Shulkerbox + 1 Stack + 1 item = 6977`.
+5. O progresso é **salvo automaticamente** em
+   `%APPDATA%/LitematicEditor/checklist_state.json` (todas as listas de materiais
+   carregadas, seus multiplicadores e itens marcados) e restaurado ao reabrir o
+   programa. Também é possível usar **Exportar checklist...** para gerar um arquivo
+   portátil e importá-lo depois pelo mesmo botão de pasta **Json dos Materiais**
+   (ou arrastando o arquivo para a janela).
 
 ### Idioma
 
@@ -63,6 +69,7 @@ Também é possível forçar via `LITEMATIC_LANG=pt-BR` / `en` ou `--pt-br` / `-
 - [ ] Pré-visualizador 3D da schematic
 - [ ] Alterações de materiais em tempo real no visualizador
 - [x] Gerador de planner de coleta de itens (checklist com multiplicadores e decomposição em packs)
+- [ ] Suporte para Mods (Se possível)
 - [ ] Futura integração in-game com mods
 
 ## O que é preservado / ajustado ao salvar

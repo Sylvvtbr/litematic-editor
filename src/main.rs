@@ -86,6 +86,32 @@ fn divider(ui: &mut egui::Ui) {
     ui.allocate_space(egui::vec2(rect.width(), 3.0));
 }
 
+/// Trunca um texto para caber dentro de `max_w`, evitando que ele ultrapasse
+/// a aba ou as colunas quando a janela e redimensionada.
+fn truncate_text(ui: &egui::Ui, text: &str, font: FontId, max_w: f32) -> String {
+    if max_w <= 4.0 {
+        return String::new();
+    }
+    let fits = |s: &str| ui.fonts(|f| f.layout_no_wrap(s.to_string(), font.clone(), Color32::WHITE)).rect.width() <= max_w;
+    if fits(text) {
+        return text.to_string();
+    }
+    let total = text.chars().count();
+    let mut lo = 0usize;
+    let mut hi = total;
+    while lo < hi {
+        let mid = (lo + hi + 1) / 2;
+        let candidate: String = text.chars().take(mid).collect();
+        if fits(&candidate) && ui.fonts(|f| f.layout_no_wrap(format!("{candidate}..."), font.clone(), Color32::WHITE)).rect.width() <= max_w {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    let prefix: String = text.chars().take(lo).collect();
+    format!("{prefix}...")
+}
+
 struct Picker {
     original: String,
     query: String,
@@ -152,7 +178,7 @@ impl EditorApp {
             schem: None,
             path_input: String::new(),
             export_json: false,
-            checklist: Checklist::new(),
+            checklist: Checklist::load_saved(),
             status: None,
             picker: None,
             hovered_row: None,
@@ -163,7 +189,7 @@ impl EditorApp {
             app.load_file(path, &cc.egui_ctx);
         }
         for path in jsons {
-            if let Err(err) = app.checklist.add_file(&path) {
+            if let Err(err) = app.add_checklist_json(&path) {
                 app.status = Some(Status::Error(format!("{} {err}", app.strings.json_error)));
             }
         }
@@ -260,9 +286,36 @@ impl EditorApp {
         }
         let Some(paths) = dialog.pick_files() else { return };
         for path in paths {
-            if let Err(err) = self.checklist.add_file(&path) {
+            if let Err(err) = self.add_checklist_json(&path) {
                 self.status = Some(Status::Error(format!("{} {err}", self.strings.json_error)));
             }
+        }
+    }
+
+    /// Adiciona um JSON de materiais ou restaura um estado exportado da checklist.
+    fn add_checklist_json(&mut self, path: &PathBuf) -> Result<(), String> {
+        if self.checklist.add_state_file(path)? {
+            self.status = None;
+        } else {
+            self.checklist.add_file(path)?;
+        }
+        Ok(())
+    }
+
+    fn open_export_checklist_dialog(&mut self) {
+        let mut dialog = rfd::FileDialog::new()
+            .add_filter(self.strings.filter_json, &["json"])
+            .set_file_name("checklist-progresso.json");
+        if let Some(parent) = Checklist::state_path().and_then(|p| p.parent().filter(|p| p.exists()).map(|p| p.to_path_buf())) {
+            dialog = dialog.set_directory(parent);
+        }
+        let Some(dest) = dialog.save_file() else { return };
+        let state = self.checklist.to_state();
+        match serde_json::to_string_pretty(&state).map_err(|e| e.to_string()).and_then(|text| {
+            std::fs::write(&dest, text).map_err(|e| e.to_string())
+        }) {
+            Ok(()) => self.status = Some(Status::Success(self.strings.checklist_saved.to_string())),
+            Err(err) => self.status = Some(Status::Error(format!("{} {err}", self.strings.save_error))),
         }
     }
 
@@ -327,7 +380,7 @@ impl eframe::App for EditorApp {
         });
         for path in dropped {
             if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) {
-                if let Err(err) = self.checklist.add_file(&path) {
+                if let Err(err) = self.add_checklist_json(&path) {
                     self.status = Some(Status::Error(format!("{} {err}", self.strings.json_error)));
                 }
             } else {
@@ -359,7 +412,11 @@ impl eframe::App for EditorApp {
 
                 // Cabeçalho: título + ícone + seletor de idioma
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(self.strings.title).size(23.0).color(TEXT));
+                    let reserve = if self.lang_override.is_some() { 235.0 } else { 165.0 };
+                    let title_font = FontId::proportional(23.0);
+                    let title_max = (ui.available_width() - reserve - 40.0).max(80.0);
+                    let title = truncate_text(ui, self.strings.title, title_font.clone(), title_max);
+                    ui.label(RichText::new(title).font(title_font).color(TEXT));
                     if let Some(tex) = &self.window_icon {
                         ui.add_space(4.0);
                         ui.image((tex.id(), Vec2::splat(28.0)));
@@ -414,10 +471,18 @@ impl eframe::App for EditorApp {
                 divider(ui);
                 self.draw_tabs(ui);
 
-                match self.tab {
-                    Tab::Editor => self.draw_editor_tab(ctx, ui),
-                    Tab::Checklist => self.draw_checklist_tab(ctx, ui),
-                }
+                // Respiro interno para que textos e botoes nao encostem nas bordas do painel
+                egui::Frame::NONE
+                    .inner_margin(egui::Margin {
+                        left: 6,
+                        right: 6,
+                        top: 0,
+                        bottom: 6,
+                    })
+                    .show(ui, |ui| match self.tab {
+                        Tab::Editor => self.draw_editor_tab(ctx, ui),
+                        Tab::Checklist => self.draw_checklist_tab(ctx, ui),
+                    });
             });
 
         self.draw_picker(ctx);
@@ -453,11 +518,14 @@ impl EditorApp {
                         Stroke::new(1.0_f32, Color32::from_rgb(72, 66, 128)),
                     );
                 }
+                let font_size = (24.0 * (w - 28.0) / 240.0).clamp(13.0, 24.0);
+                let font = FontId::proportional(font_size);
+                let label = truncate_text(ui, text, font.clone(), w - 28.0);
                 ui.painter().text(
-                    egui::pos2(rect.left() + 18.0, rect.center().y),
+                    egui::pos2(rect.left() + 14.0, rect.center().y),
                     Align2::LEFT_CENTER,
-                    text,
-                    FontId::proportional(24.0),
+                    &label,
+                    font,
                     TEXT,
                 );
                 if resp.clicked() {
@@ -547,7 +615,7 @@ impl EditorApp {
                                 }
 
                                 let icon_rect = egui::Rect::from_min_size(
-                                    egui::pos2(rect.left() + 7.0, rect.center().y - ICON_SIZE / 2.0),
+                                    egui::pos2(rect.left() + 9.0, rect.center().y - ICON_SIZE / 2.0),
                                     Vec2::splat(ICON_SIZE),
                                 );
                                 if let Some(tex) = self.icons.get(ctx, &self.catalog, shown_id) {
@@ -560,6 +628,9 @@ impl EditorApp {
                                 }
 
                                 let name = self.catalog.display_name(shown_id, pt_br);
+                                let font = FontId::proportional(16.0);
+                                let max_name_w = rect.right() - (icon_rect.right() + 10.0) - 22.0;
+                                let name = truncate_text(ui, &name, font.clone(), max_name_w);
                                 let color = if is_changed && col_idx == 1 {
                                     Color32::from_rgb(175, 185, 255)
                                 } else {
@@ -569,7 +640,7 @@ impl EditorApp {
                                     egui::pos2(icon_rect.right() + 10.0, rect.center().y),
                                     Align2::LEFT_CENTER,
                                     &name,
-                                    FontId::proportional(16.0),
+                                    font,
                                     color,
                                 );
 
@@ -612,7 +683,7 @@ impl EditorApp {
                 });
             });
 
-        ui.add_space(8.0);
+        ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 if self.status.is_none() {
@@ -674,6 +745,7 @@ impl EditorApp {
         let items_word = self.strings.items;
         let collected = self.strings.collected;
         let clear_checks = self.strings.clear_checks;
+        let export_checklist = self.strings.export_checklist;
         let lang = self.strings.lang;
         ui.add_space(12.0);
         ui.horizontal(|ui| {
@@ -694,7 +766,7 @@ impl EditorApp {
             ui.label(RichText::new(status.message()).color(color).size(13.0));
         }
 
-        ui.add_space(8.0);
+        ui.add_space(10.0);
 
         // Caixa arredondada com as origens e o multiplicador
         let box_h = (86.0 + self.checklist.lists.len() as f32 * 30.0).clamp(140.0, 240.0);
@@ -713,16 +785,20 @@ impl EditorApp {
         );
 
         let mut removed = None;
+        let mut changed_builds = None;
         for (i, loaded) in self.checklist.lists.iter_mut().enumerate() {
             let y = box_rect.top() + 58.0 + i as f32 * 30.0;
             if y + 26.0 > box_rect.bottom() {
                 break;
             }
+            let src_font = FontId::proportional(15.0);
+            let src_max_w = (mid_x - 24.0) - (box_rect.left() + 16.0);
+            let src_name = truncate_text(ui, &loaded.file_name, src_font.clone(), src_max_w);
             ui.painter().text(
                 egui::pos2(box_rect.left() + 16.0, y),
                 Align2::LEFT_CENTER,
-                &loaded.file_name,
-                FontId::proportional(15.0),
+                &src_name,
+                src_font,
                 TEXT,
             );
             let drag = egui::DragValue::new(&mut loaded.builds)
@@ -730,6 +806,9 @@ impl EditorApp {
                 .speed(0.5)
                 .fixed_decimals(0);
             let dv_resp = ui.put(egui::Rect::from_min_size(egui::pos2(mid_x + 14.0, y - 12.0), Vec2::new(78.0, 24.0)), drag);
+            if dv_resp.changed() {
+                changed_builds = Some((i, loaded.builds));
+            }
             dv_resp.on_hover_text(builds);
             let rm_rect = egui::Rect::from_min_size(egui::pos2(box_rect.right() - 30.0, y - 12.0), Vec2::new(22.0, 24.0));
             if ui.interact(rm_rect, ui.make_persistent_id(("rm_json", i)), Sense::click())
@@ -747,7 +826,10 @@ impl EditorApp {
             );
         }
         if let Some(i) = removed {
-            self.checklist.lists.remove(i);
+            self.checklist.remove_list(i);
+        }
+        if let Some((i, b)) = changed_builds {
+            self.checklist.set_builds(i, b);
         }
 
         ui.add_space(12.0);
@@ -812,21 +894,26 @@ impl EditorApp {
                         }
 
                         let name = self.catalog.display_name(id, pt_br);
+                        let qty_font = FontId::proportional(17.0);
+                        let qty = format!("{total} {}", items_word);
+                        let qty_w = ui.fonts(|f| f.layout_no_wrap(qty.clone(), qty_font.clone(), Color32::WHITE)).rect.width();
+                        let name_font = FontId::proportional(16.0);
+                        let name_max_w = (rect.right() - 16.0 - qty_w - 12.0) - (icon_rect.right() + 10.0);
+                        let name = truncate_text(ui, &name, name_font.clone(), name_max_w);
                         let name_color = if checked { DIM } else { TEXT };
                         ui.painter().text(
                             egui::pos2(icon_rect.right() + 10.0, rect.center().y),
                             Align2::LEFT_CENTER,
                             &name,
-                            FontId::proportional(16.0),
+                            name_font,
                             name_color,
                         );
 
-                        let qty = format!("{total} {}", items_word);
                         ui.painter().text(
                             egui::pos2(rect.right() - 16.0, rect.center().y),
                             Align2::RIGHT_CENTER,
                             &qty,
-                            FontId::proportional(17.0),
+                            qty_font,
                             if checked { DIM } else { TEXT },
                         );
 
@@ -847,7 +934,7 @@ impl EditorApp {
             }
         }
 
-        ui.add_space(8.0);
+        ui.add_space(10.0);
         ui.horizontal(|ui| {
             let collected_n = self.checklist.collected_count(&totals);
             ui.label(
@@ -857,7 +944,15 @@ impl EditorApp {
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui.button(clear_checks).clicked() {
-                    self.checklist.checked.clear();
+                    self.checklist.clear_checks();
+                }
+                ui.add_space(8.0);
+                let export = ui.add_enabled(
+                    !self.checklist.lists.is_empty(),
+                    egui::Button::new(RichText::new(export_checklist).size(12.0)).min_size(Vec2::new(140.0, 30.0)),
+                );
+                if export.clicked() {
+                    self.open_export_checklist_dialog();
                 }
             });
         });
@@ -954,11 +1049,16 @@ impl EditorApp {
                                     egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
                                     Color32::WHITE,
                                 );
+                                let id_font = FontId::proportional(11.0);
+                                let id_w = ui.fonts(|f| f.layout_no_wrap(def.short_id().to_string(), id_font.clone(), Color32::WHITE)).rect.width();
+                                let name_font = FontId::proportional(15.0);
+                                let name_max_w = (rect.right() - 10.0 - id_w - 10.0) - (icon_rect.right() + 8.0);
+                                let name = truncate_text(ui, def.name(pt_br), name_font.clone(), name_max_w);
                                 ui.painter().text(
                                     egui::pos2(icon_rect.right() + 8.0, rect.center().y),
                                     Align2::LEFT_CENTER,
-                                    def.name(pt_br),
-                                    FontId::proportional(15.0),
+                                    &name,
+                                    name_font,
                                     TEXT,
                                 );
                                 ui.painter().text(
