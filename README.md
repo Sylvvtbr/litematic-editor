@@ -16,6 +16,11 @@ choose to replace them.
 
 ## How to use
 
+There are two tabs at the top: **Material List** (schematic editor) and
+**Item Checklist** (collection calculator).
+
+### Material List tab
+
 1. Run `target/release/litematic-editor.exe` (or `cargo run --release`).
 2. Click the folder button (or drag a `.litematic` file onto the window, or pass
    its path as a command-line argument) to load a schematic.
@@ -26,8 +31,26 @@ choose to replace them.
 4. In the picker, type a block name in English, Portuguese or its technical ID
    (e.g. `stone bricks`, `tijolos`, `deepslate`) and pick the replacement.
    Use `↑`/`↓` + `Enter`, or click. "Restore original" reverts that row.
-5. Click **Save As...** to open the standard Windows save dialog and choose the
+5. Tick **Export material list as .Json** next to **Save As...** to also write a
+   Litematica-compatible material list `.json` alongside the saved `.litematic`
+   (using the current replacements and Litematica's item-counting rules for
+   doors, double slabs, candles, snow, etc.).
+6. Click **Save As...** to open the standard Windows save dialog and choose the
    name and location of the new `.litematic`. The original file is not modified.
+
+### Item Checklist tab
+
+1. Click the folder button next to **Material JSONs** to add one or more
+   `.json` material lists exported by Litematica (you can also drag them onto
+   the window or pass them as command-line arguments).
+2. For each loaded JSON, set **Times Built** to multiply all of its item counts
+   (e.g. `3` to collect materials for three copies).
+3. All materials are merged and sorted into a checklist with checkboxes, icons
+   and total quantities. Check off items as you collect them; **Clear checks**
+   resets the marks.
+4. Hover the mouse over an item to see an overlay breaking the quantity down into
+   Shulker Boxes (27 stacks of 64), Stacks (64) and loose items — for example:
+   `4 Shulkerbox + 1 Stack + 1 item = 6977`.
 
 ### Language
 
@@ -40,7 +63,7 @@ you switch manually or return to *Auto*. You can also force it with
 
 - [ ] 3D schematic previewer
 - [ ] Real-time material changes reflected in the previewer
-- [ ] Item collection planner generator
+- [x] Item collection planner generator (checklist with multipliers and pack breakdown)
 - [ ] Future in-game integration with mods
 
 ## What is preserved / adjusted when saving
@@ -111,4 +134,6 @@ Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
 | `src/litematic.rs` | NBT read/write (fastnbt + flate2 + zip), material extraction and replacement |
 | `src/catalog.rs` | Block catalog, accent-insensitive search, icon pack, property/tile entity rules |
 | `src/i18n.rs` | System language detection and EN/PT-BR strings |
+| `src/material_list.rs` | Litematica-compatible JSON export/import, item counting rules and stack breakdown |
+| `src/checklist.rs` | Multiple JSON lists, build multipliers and collected-item tracking |
 | `tools/build_catalog.py` | Generates `assets/blocks.json`, `assets/icons.bin` and the window icon |

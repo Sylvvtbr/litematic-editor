@@ -234,19 +234,12 @@ fn collect_materials(root: &Compound) -> Vec<String> {
     list
 }
 
-/// Conta blocos nao-ar a partir do BlockStates e do tamanho da paleta.
-fn count_non_air_blocks(region: &Compound) -> Option<i32> {
+/// Decodifica `BlockStates` e devolve a quantidade de blocos por indice da paleta.
+pub fn region_block_counts(region: &Compound) -> Option<Vec<u64>> {
     let Value::List(palette) = region.get("BlockStatePalette")? else { return None };
     let Value::LongArray(states) = region.get("BlockStates")? else { return None };
     let bits = palette_bits(palette.len());
-    if bits == 0 {
-        return None;
-    }
-    let mut counts = vec![0i64; palette.len()];
-    let is_air: Vec<bool> = palette
-        .iter()
-        .map(|e| as_compound(e).and_then(|m| m.get("Name")).and_then(as_str).map(is_air).unwrap_or(false))
-        .collect();
+    let mut counts = vec![0u64; palette.len()];
     let mask = (1u64 << bits) - 1;
     let total_bits = states.len() * 64;
     let blocks = total_bits / bits;
@@ -263,7 +256,25 @@ fn count_non_air_blocks(region: &Compound) -> Option<i32> {
             counts[idx] += 1;
         }
     }
-    let sum: i64 = counts.iter().zip(is_air).filter(|(_, air)| !*air).map(|(c, _)| *c).sum();
+    Some(counts)
+}
+
+/// Conta blocos nao-ar a partir do BlockStates e do tamanho da paleta.
+fn count_non_air_blocks(region: &Compound) -> Option<i32> {
+    let Value::List(palette) = region.get("BlockStatePalette")? else { return None };
+    let counts = region_block_counts(region)?;
+    let sum: u64 = counts
+        .iter()
+        .zip(palette.iter())
+        .filter(|(_, e)| {
+            !as_compound(e)
+                .and_then(|m| m.get("Name"))
+                .and_then(as_str)
+                .map(is_air)
+                .unwrap_or(false)
+        })
+        .map(|(c, _)| *c)
+        .sum();
     i32::try_from(sum).ok()
 }
 
@@ -271,7 +282,7 @@ fn palette_bits(len: usize) -> usize {
     (usize::BITS - (len.saturating_sub(1)).leading_zeros()).max(4) as usize
 }
 
-fn as_compound(v: &Value) -> Option<&Compound> {
+pub fn as_compound(v: &Value) -> Option<&Compound> {
     match v {
         Value::Compound(m) => Some(m),
         _ => None,
@@ -285,7 +296,7 @@ fn as_compound_mut(v: &mut Value) -> Option<&mut Compound> {
     }
 }
 
-fn as_str(v: &Value) -> Option<&str> {
+pub fn as_str(v: &Value) -> Option<&str> {
     match v {
         Value::String(s) => Some(s),
         _ => None,

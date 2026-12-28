@@ -16,6 +16,11 @@ não sejam substituídos.
 
 ## Como usar
 
+No topo há duas abas: **Lista de Materiais** (edição da schematic) e
+**Checklist de Itens** (calculadora de coleta).
+
+### Aba Lista de Materiais
+
 1. Execute `target/release/litematic-editor.exe` (ou `cargo run --release`).
 2. Clique no botão de pasta (ou arraste um `.litematic` para a janela, ou passe o
    caminho como argumento) para carregar a schematic.
@@ -26,8 +31,25 @@ não sejam substituídos.
 4. No seletor, digite o nome em português, inglês ou o ID técnico
    (ex.: `tijolos`, `stone_bricks`, `deepslate`) e escolha o bloco substituto.
    Use `↑`/`↓` + `Enter`, ou clique. "Restaurar original" desfaz a troca da linha.
-5. Clique em **Salvar Como...** para abrir a janela padrão do Windows e escolher
+5. Marque **Exportar lista de materiais como .Json** ao lado de **Salvar Como...**
+   para gerar também um `.json` compatível com o Litematica junto do `.litematic`
+   salvo (considerando as substituições e as regras de contagem de itens do mod
+   para portas, lajes duplas, velas, neve, etc.).
+6. Clique em **Salvar Como...** para abrir a janela padrão do Windows e escolher
    nome e local do novo `.litematic`. O arquivo original não é alterado.
+
+### Aba Checklist de Itens
+
+1. Clique no botão de pasta ao lado de **Json dos Materiais** para adicionar um ou
+   mais `.json` exportados pelo Litematica (também pode arrastá-los para a janela
+   ou passá-los como argumento).
+2. Para cada JSON carregado, informe **Vezes Construída** para multiplicar todos
+   os seus itens (ex.: `3` para coletar materiais de três cópias).
+3. Os materiais são somados e listados com caixa de seleção, ícone e quantidade.
+   Marque os itens conforme for coletando; **Limpar marcas** zera as marcações.
+4. Passe o mouse sobre um item para ver um overlay com a decomposição da
+   quantidade em Shulkerboxes (27 stacks de 64), Stacks (64) e itens soltos —
+   por exemplo: `4 Shulkerbox + 1 Stack + 1 item = 6977`.
 
 ### Idioma
 
@@ -40,7 +62,7 @@ Também é possível forçar via `LITEMATIC_LANG=pt-BR` / `en` ou `--pt-br` / `-
 
 - [ ] Pré-visualizador 3D da schematic
 - [ ] Alterações de materiais em tempo real no visualizador
-- [ ] Gerador de planner de coleta de itens
+- [x] Gerador de planner de coleta de itens (checklist com multiplicadores e decomposição em packs)
 - [ ] Futura integração in-game com mods
 
 ## O que é preservado / ajustado ao salvar
@@ -111,4 +133,6 @@ Distribuído sob a licença **MIT**. Veja [LICENSE](LICENSE) para os detalhes.
 | `src/litematic.rs` | Leitura/escrita NBT (fastnbt + flate2 + zip), extração de materiais e substituição |
 | `src/catalog.rs` | Catálogo de blocos, busca sem acentos, pacote de ícones, regras de propriedades/tile entities |
 | `src/i18n.rs` | Detecção de idioma do sistema e strings EN/PT-BR |
+| `src/material_list.rs` | Exportação/importação JSON compatível com Litematica, regras de contagem e decomposição em packs |
+| `src/checklist.rs` | Múltiplas listas JSON, multiplicadores e marcação de itens coletados |
 | `tools/build_catalog.py` | Gera `assets/blocks.json`, `assets/icons.bin` e ícone da janela |
