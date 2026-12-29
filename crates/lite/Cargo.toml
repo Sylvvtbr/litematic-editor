@@ -1,0 +1,16 @@
+[package]
+name = "litematic-editor-lite"
+version.workspace = true
+edition.workspace = true
+description = "Versao leve do Editor de Litematic (sem visualizador 3D)"
+
+[[bin]]
+name = "litematic-editor-lite"
+path = "src/main.rs"
+
+[dependencies]
+litematic-core = { path = "../core" }
+eframe = "0.32"
+
+[build-dependencies]
+winres = "0.1"

@@ -1,36 +1,33 @@
-// No Windows, usa o subsistema grafico (nao abre janela de console/cmd).
-#![windows_subsystem = "windows"]
-
-mod catalog;
-mod checklist;
-mod i18n;
-mod litematic;
-mod material_list;
-
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use catalog::{Catalog, Icons, WINDOW_ICON_PNG};
-use checklist::Checklist;
+use crate::catalog::{Catalog, Icons, WINDOW_ICON_PNG};
+use crate::checklist::Checklist;
 use egui::{Align, Align2, Color32, ColorImage, FontId, Layout, RichText, Sense, Stroke, TextureOptions, Vec2};
-use i18n::{Lang, Strings};
-use litematic::Schematic;
-use material_list::{stack_breakdown, MaterialList};
+use crate::i18n::{Lang, Strings};
+use crate::litematic::Schematic;
+use crate::material_list::{stack_breakdown, MaterialList};
 
-const BG: Color32 = Color32::from_rgb(29, 26, 49);
-const PANEL: Color32 = Color32::from_rgb(21, 20, 38);
-const FIELD: Color32 = Color32::from_rgb(14, 13, 28);
-const ACCENT: Color32 = Color32::from_rgb(75, 64, 150);
-const ACCENT_LIGHT: Color32 = Color32::from_rgb(108, 96, 205);
-const SELECTED: Color32 = Color32::from_rgb(89, 94, 100);
-const ROW_A: Color32 = Color32::from_rgb(35, 34, 50);
-const ROW_B: Color32 = Color32::from_rgb(27, 26, 42);
-const TEXT: Color32 = Color32::from_rgb(235, 235, 245);
-const DIM: Color32 = Color32::from_rgb(160, 158, 185);
-const ROW_H: f32 = 48.0;
-const ICON_SIZE: f32 = 34.0;
+/// Hook opcional para o visualizador 3D (implementado na versao principal).
+pub trait Viewer3d {
+    /// Se o visualizador esta disponivel nesta builds
+    fn is_enabled(&self) -> bool {
+        true
+    }
+    /// Desenha o viewport e os botoes de controle dentro do `ui` fornecido.
+    fn show(&mut self, _ctx: &egui::Context, _ui: &mut egui::Ui, _schem: Option<&Schematic>, _lang: Lang) {}
+}
 
-fn main() -> eframe::Result {
+/// Versao leve: nao desenha nada.
+pub struct NoViewer;
+
+impl Viewer3d for NoViewer {
+    fn is_enabled(&self) -> bool {
+        false
+    }
+}
+
+pub fn run_app<V: Viewer3d + 'static>(title: &str, make_viewer: impl FnOnce(&eframe::CreationContext<'_>) -> V) -> eframe::Result {
     let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1080.0, 860.0])
@@ -48,14 +45,28 @@ fn main() -> eframe::Result {
     options.viewport = options.viewport.with_icon(icon);
 
     eframe::run_native(
-        "Litematic Editor",
+        title,
         options,
-        Box::new(|cc| {
+        Box::new(move |cc| {
             configure_style(&cc.egui_ctx);
-            Ok(Box::new(EditorApp::new(cc)))
+            let viewer = make_viewer(cc);
+            Ok(Box::new(EditorApp::<V>::new(cc, viewer)))
         }),
     )
 }
+
+const BG: Color32 = Color32::from_rgb(29, 26, 49);
+const PANEL: Color32 = Color32::from_rgb(21, 20, 38);
+const FIELD: Color32 = Color32::from_rgb(14, 13, 28);
+const ACCENT: Color32 = Color32::from_rgb(75, 64, 150);
+const ACCENT_LIGHT: Color32 = Color32::from_rgb(108, 96, 205);
+const SELECTED: Color32 = Color32::from_rgb(89, 94, 100);
+const ROW_A: Color32 = Color32::from_rgb(35, 34, 50);
+const ROW_B: Color32 = Color32::from_rgb(27, 26, 42);
+const TEXT: Color32 = Color32::from_rgb(235, 235, 245);
+const DIM: Color32 = Color32::from_rgb(160, 158, 185);
+const ROW_H: f32 = 48.0;
+const ICON_SIZE: f32 = 34.0;
 
 fn configure_style(ctx: &egui::Context) {
     let mut visuals = egui::Visuals::dark();
@@ -140,7 +151,7 @@ enum Tab {
     Checklist,
 }
 
-struct EditorApp {
+struct EditorApp<V: Viewer3d> {
     catalog: Catalog,
     icons: Icons,
     lang_override: Option<Lang>,
@@ -154,10 +165,11 @@ struct EditorApp {
     picker: Option<Picker>,
     hovered_row: Option<usize>,
     window_icon: Option<egui::TextureHandle>,
+    viewer: V,
 }
 
-impl EditorApp {
-    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+impl<V: Viewer3d> EditorApp<V> {
+    fn new(cc: &eframe::CreationContext<'_>, viewer: V) -> Self {
         let catalog = Catalog::load();
         let icons = Icons::new();
         let logo = image::load_from_memory(WINDOW_ICON_PNG).expect("icone invalido").to_rgba8();
@@ -183,10 +195,18 @@ impl EditorApp {
             picker: None,
             hovered_row: None,
             window_icon,
+            viewer,
         };
         let (litematic, jsons) = initial_file_args();
         if let Some(path) = litematic {
             app.load_file(path, &cc.egui_ctx);
+            if let Some(schem) = &mut app.schem {
+                for (orig, new_id) in cli_replacements() {
+                    if schem.materials.contains(&orig) {
+                        schem.set_replacement(&orig, Some(&new_id));
+                    }
+                }
+            }
         }
         for path in jsons {
             if let Err(err) = app.add_checklist_json(&path) {
@@ -363,7 +383,7 @@ impl EditorApp {
     }
 }
 
-impl eframe::App for EditorApp {
+impl<V: Viewer3d> eframe::App for EditorApp<V> {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // Arrastrar e soltar arquivos .litematic e .json
         let dropped: Vec<PathBuf> = ctx.input(|i| {
@@ -489,7 +509,7 @@ impl eframe::App for EditorApp {
     }
 }
 
-impl EditorApp {
+impl<V: Viewer3d> EditorApp<V> {
     fn draw_tabs(&mut self, ui: &mut egui::Ui) {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
@@ -562,7 +582,17 @@ impl EditorApp {
 
         let materials = self.sorted_materials();
         let pt_br = self.strings.lang == Lang::PtBr;
+        let avail = ui.available_size();
+        let show_viewer = self.viewer.is_enabled();
+        let viewer_w = if show_viewer {
+            (avail.x * 0.34).clamp(270.0, 460.0).min(avail.x * 0.48)
+        } else {
+            0.0
+        };
+        let lists_w = avail.x - if show_viewer { viewer_w + 10.0 } else { 0.0 };
 
+        ui.horizontal(|ui| {
+        ui.allocate_ui_with_layout(Vec2::new(lists_w, avail.y), Layout::top_down(Align::LEFT), |ui| {
         ui.add_space(4.0);
         ui.columns(2, |cols| {
             for (col, text) in cols.iter_mut().zip([self.strings.originals, self.strings.choices]) {
@@ -712,6 +742,14 @@ impl EditorApp {
                 ui.checkbox(&mut self.export_json, RichText::new(self.strings.export_json).size(12.0));
             });
         });
+        }); // fim da coluna esquerda
+        if show_viewer {
+            ui.add_space(10.0);
+            ui.allocate_ui_with_layout(Vec2::new(viewer_w, avail.y), Layout::top_down(Align::LEFT), |ui| {
+                self.viewer.show(ctx, ui, self.schem.as_ref(), self.strings.lang);
+            });
+        }
+        }); // fim do horizontal
     }
 
     fn draw_check_box(&self, ui: &mut egui::Ui, id: &str, rect: egui::Rect, hovered: bool) {
@@ -1109,6 +1147,18 @@ impl EditorApp {
     }
 }
 
+fn cli_replacements() -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for arg in std::env::args().skip(1) {
+        if let Some(rest) = arg.strip_prefix("--replace=") {
+            if let Some((orig, new_id)) = rest.split_once('=') {
+                out.push((orig.to_string(), new_id.to_string()));
+            }
+        }
+    }
+    out
+}
+
 fn initial_file_args() -> (Option<PathBuf>, Vec<PathBuf>) {
     let mut litematic = None;
     let mut jsons = Vec::new();
@@ -1118,7 +1168,7 @@ fn initial_file_args() -> (Option<PathBuf>, Vec<PathBuf>) {
             args.next();
             continue;
         }
-        if arg == "--en" || arg == "--pt-br" {
+        if arg == "--en" || arg == "--pt-br" || arg.starts_with("--replace=") {
             continue;
         }
         let path = PathBuf::from(&arg);

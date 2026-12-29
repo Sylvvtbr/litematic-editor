@@ -259,6 +259,72 @@ pub fn region_block_counts(region: &Compound) -> Option<Vec<u64>> {
     Some(counts)
 }
 
+/// Geometria de uma regiao: voxels (x, y, z, indice_na_paleta), posicao e tamanho.
+pub struct RegionVoxels {
+    pub voxels: Vec<(i32, i32, i32, usize)>,
+    pub position: [i32; 3],
+    pub size: [i32; 3],
+}
+
+/// Decodifica `BlockStates` em coordenadas voxels, no mesmo layout do Litematica:
+/// `idx = x + z * size_x + y * size_x * size_z`.
+pub fn region_voxels(region: &Compound) -> Option<RegionVoxels> {
+    let Value::List(palette) = region.get("BlockStatePalette")? else { return None };
+    let Value::LongArray(states) = region.get("BlockStates")? else { return None };
+    let position = int3(region.get("Position"), [0, 0, 0]);
+    let raw_size = int3(region.get("Size"), [0, 0, 0]);
+    let sx = raw_size[0].abs().max(1);
+    let sz = raw_size[2].abs().max(1);
+    let bits = palette_bits(palette.len());
+
+    let is_air: Vec<bool> = palette
+        .iter()
+        .map(|e| {
+            as_compound(e)
+                .and_then(|m| m.get("Name"))
+                .and_then(as_str)
+                .map(is_air)
+                .unwrap_or(false)
+        })
+        .collect();
+
+    let total = states.len() * 64 / bits;
+    let layer = (sx * sz) as usize;
+    let mut voxels = Vec::new();
+    for i in 0..total {
+        let start = i * bits;
+        let word = start / 64;
+        let offset = start % 64;
+        let mut val = ((states[word] as u64) >> offset) as u64;
+        if offset + bits > 64 {
+            val |= ((states[word + 1] as u64) << (64 - offset)) as u64;
+        }
+        let idx = (val & ((1u64 << bits) - 1)) as usize;
+        if idx >= palette.len() || is_air[idx] {
+            continue;
+        }
+        let y = i / layer;
+        let rem = i % layer;
+        let z = (rem / sx as usize) as i32;
+        let x = (rem % sx as usize) as i32;
+        voxels.push((x as i32, y as i32, z as i32, idx));
+    }
+    Some(RegionVoxels {
+        voxels,
+        position,
+        size: raw_size,
+    })
+}
+
+pub fn int3(v: Option<&Value>, default: [i32; 3]) -> [i32; 3] {
+    let Some(Value::Compound(m)) = v else { return default };
+    [
+        m.get("x").and_then(|v| v.as_i64()).unwrap_or(default[0] as i64) as i32,
+        m.get("y").and_then(|v| v.as_i64()).unwrap_or(default[1] as i64) as i32,
+        m.get("z").and_then(|v| v.as_i64()).unwrap_or(default[2] as i64) as i32,
+    ]
+}
+
 /// Conta blocos nao-ar a partir do BlockStates e do tamanho da paleta.
 fn count_non_air_blocks(region: &Compound) -> Option<i32> {
     let Value::List(palette) = region.get("BlockStatePalette")? else { return None };
@@ -308,7 +374,7 @@ mod tests {
     use super::*;
 
     fn example_path() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Casa Medieval 1.litematic")
+        crate::project_root().join("Casa Medieval 1.litematic")
     }
 
     #[test]

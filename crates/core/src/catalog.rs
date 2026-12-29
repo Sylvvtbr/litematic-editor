@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use egui::{ColorImage, TextureHandle, TextureOptions};
 use serde::Deserialize;
 
-pub const BLOCKS_JSON: &str = include_str!("../assets/blocks.json");
-pub const ICONS_BIN: &[u8] = include_bytes!("../assets/icons.bin");
-pub const WINDOW_ICON_PNG: &[u8] = include_bytes!("../assets/window_icon.png");
+pub const BLOCKS_JSON: &str = include_str!("../../../assets/blocks.json");
+pub const ICONS_BIN: &[u8] = include_bytes!("../../../assets/icons.bin");
+pub const WINDOW_ICON_PNG: &[u8] = include_bytes!("../../../assets/window_icon.png");
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct BlockDef {
@@ -108,6 +108,10 @@ impl Catalog {
 
     pub fn get(&self, id: &str) -> Option<&BlockDef> {
         self.by_id.get(id).map(|&i| &self.blocks[i])
+    }
+
+    pub fn index_of(&self, id: &str) -> Option<usize> {
+        self.by_id.get(id).copied()
     }
 
     pub fn icon(&self, id: &str) -> Option<&'static [u8]> {

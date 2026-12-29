@@ -224,7 +224,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn example_dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        crate::project_root()
     }
 
     #[test]

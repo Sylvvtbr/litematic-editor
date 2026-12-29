@@ -199,7 +199,7 @@ mod tests {
     use super::*;
 
     fn example_json() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Casa Medieval 1.json")
+        crate::project_root().join("Casa Medieval 1.json")
     }
 
     #[test]

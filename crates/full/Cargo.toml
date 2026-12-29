@@ -1,0 +1,17 @@
+[package]
+name = "litematic-editor"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+
+[[bin]]
+name = "litematic-editor"
+path = "src/main.rs"
+
+[dependencies]
+litematic-core = { path = "../core" }
+litematic-viewer3d = { path = "../viewer3d" }
+eframe = { version = "0.32", features = ["wgpu"] }
+
+[build-dependencies]
+winres = "0.1"

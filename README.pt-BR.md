@@ -6,6 +6,15 @@ Programa desktop em **Rust** para trocar os materiais de um arquivo `.litematic`
 (Minecraft Java Edition, formato do mod Litematica), mantendo a estrutura do
 schematic intacta.
 
+## Edições
+
+| Executável | Descrição |
+| --- | --- |
+| `litematic-editor.exe` | **Versão principal** — inclui o visualizador 3D em tempo real com texturas oficiais do Minecraft |
+| `litematic-editor-lite.exe` | **Versão leve** — compacta, sem o visualizador 3D (~11 MB) |
+
+Ambas compartilham o mesmo editor de materiais, a checklist de itens e o progresso salvo automaticamente.
+
 ## Compatibilidade
 
 Atualmente compatível com a versão atual do **Minecraft Java Edition 26.4.1**
@@ -57,6 +66,19 @@ No topo há duas abas: **Lista de Materiais** (edição da schematic) e
    portátil e importá-lo depois pelo mesmo botão de pasta **Json dos Materiais**
    (ou arrastando o arquivo para a janela).
 
+### Visualizador 3D (versão principal)
+
+Um render 3D compacto fica **no lado direito da aba Lista de Materiais**, com as
+texturas oficiais 16×16 dos blocos e um chão com grade. Toda substituição de
+material feita no programa aparece **em tempo real**, sem recarregar a schematic.
+
+- **Arrastar com botão esquerdo:** girar o modelo
+- **Scroll do mouse:** aproximar / afastar
+- **Arrastar com botão direito ou do meio:** mover a câmera
+- **Botões ao lado do viewport:** resetar câmera, presets isométrica/topo/frente/lateral,
+  zoom +/−, grade, ortográfica ↔ perspectiva, blocos transparentes, corte por camada,
+  além de um slider de altura abaixo do viewport.
+
 ### Idioma
 
 Português do Brasil e Inglês, detectados automaticamente pela linguagem da
@@ -66,8 +88,8 @@ Também é possível forçar via `LITEMATIC_LANG=pt-BR` / `en` ou `--pt-br` / `-
 
 ## Planos para o futuro
 
-- [ ] Pré-visualizador 3D da schematic
-- [ ] Alterações de materiais em tempo real no visualizador
+- [x] Pré-visualizador 3D da schematic (texturas oficiais, grade, girar/zoom)
+- [x] Alterações de materiais em tempo real no visualizador
 - [x] Gerador de planner de coleta de itens (checklist com multiplicadores e decomposição em packs)
 - [ ] Suporte para Mods (Se possível)
 - [ ] Futura integração in-game com mods
@@ -121,11 +143,14 @@ Os downloads brutos são guardados em `tools\cache\`.
 ## Compilação
 
 Requer Rust (toolchain estável) e, no Windows, o MSVC Build Tools para `winres`.
+O projeto é um workspace Cargo com um crate `core` compartilhado e as duas edições.
+Compile cada edição em um comando separado para o Cargo não unificar a feature
+`wgpu` na versão leve:
 
 ```powershell
-cargo test
-cargo build --release
-# exe em target\release\litematic-editor.exe (~11 MB)
+cargo test --workspace
+cargo build --release -p litematic-editor        # principal (3D), ~18 MB
+cargo build --release -p litematic-editor-lite   # leve, ~11 MB
 ```
 
 ## Licença
@@ -136,10 +161,9 @@ Distribuído sob a licença **MIT**. Veja [LICENSE](LICENSE) para os detalhes.
 
 | Arquivo | Função |
 | --- | --- |
-| `src/main.rs` | Interface egui/eframe, listas sincronizadas, seletor de blocos, diálogos nativos |
-| `src/litematic.rs` | Leitura/escrita NBT (fastnbt + flate2 + zip), extração de materiais e substituição |
-| `src/catalog.rs` | Catálogo de blocos, busca sem acentos, pacote de ícones, regras de propriedades/tile entities |
-| `src/i18n.rs` | Detecção de idioma do sistema e strings EN/PT-BR |
-| `src/material_list.rs` | Exportação/importação JSON compatível com Litematica, regras de contagem e decomposição em packs |
-| `src/checklist.rs` | Múltiplas listas JSON, multiplicadores e marcação de itens coletados |
+| `crates/core/src/` | UI compartilhada (egui/eframe), NBT, catálogo, i18n, listas de materiais, checklist |
+| `crates/viewer3d/src/` | Renderizador wgpu 3D, câmera, atlas de texturas e controles do viewport |
+| `crates/full/src/main.rs` | Binário da versão principal (`litematic-editor.exe`) |
+| `crates/lite/src/main.rs` | Binário da versão leve (`litematic-editor-lite.exe`) |
 | `tools/build_catalog.py` | Gera `assets/blocks.json`, `assets/icons.bin` e ícone da janela |
+| `tools/build_atlas.py` | Gera `assets/block_atlas.png` e `assets/block_textures.json` a partir dos assets oficiais |

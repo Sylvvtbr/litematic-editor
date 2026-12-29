@@ -6,6 +6,15 @@ A desktop application written in **Rust** for swapping materials inside
 `.litematic` files (Minecraft Java Edition, Litematica mod format) while keeping
 the rest of the schematic intact.
 
+## Editions
+
+| Executable | Description |
+| --- | --- |
+| `litematic-editor.exe` | **Main edition** — includes the real-time 3D schematic viewer with official Minecraft textures |
+| `litematic-editor-lite.exe` | **Lite edition** — the compact, lightweight version without the 3D viewer (~11 MB) |
+
+Both share the same material editor, item checklist and auto-saved progress.
+
 ## Compatibility
 
 Currently compatible with the current version of **Minecraft Java Edition 26.4.1**
@@ -57,6 +66,19 @@ There are two tabs at the top: **Material List** (schematic editor) and
    You can also use **Export checklist...** to write a portable progress file and
    import it later through the same **Material JSONs** folder button (or drag & drop).
 
+### 3D Viewer (main edition)
+
+A small 3D preview sits on the **right side of the Material List tab**, rendered
+with the official Minecraft 16×16 block textures and a grid floor. Every material
+replacement you make is reflected **in real time**, without reloading the schematic.
+
+- **Left mouse drag:** orbit the model
+- **Mouse scroll:** zoom in / out
+- **Right / middle mouse drag:** pan
+- **Buttons next to the viewport:** reset camera, isometric / top / front / side
+  presets, zoom +/−, grid toggle, orthographic ↔ perspective, transparent blocks
+  toggle, layer slice, plus a layer slider below the viewport.
+
 ### Language
 
 English and Brazilian Portuguese, automatically detected from the Windows UI
@@ -66,8 +88,8 @@ you switch manually or return to *Auto*. You can also force it with
 
 ## Roadmap
 
-- [ ] 3D schematic previewer
-- [ ] Real-time material changes reflected in the previewer
+- [x] 3D schematic previewer (official block textures, grid floor, orbit/zoom)
+- [x] Real-time material changes reflected in the previewer
 - [x] Item collection planner generator (checklist with multipliers and pack breakdown)
 - [ ] Mod support (if possible)
 - [ ] Future in-game integration with mods
@@ -121,11 +143,14 @@ Raw downloads are cached in `tools\cache\`.
 ## Building
 
 Requires a stable Rust toolchain and, on Windows, MSVC Build Tools for `winres`.
+The project is a Cargo workspace with a shared `core` crate plus the two editions.
+Build each edition in its own command so Cargo does not unify the `wgpu` feature
+into the lite build:
 
 ```powershell
-cargo test
-cargo build --release
-# exe at target\release\litematic-editor.exe (~11 MB)
+cargo test --workspace
+cargo build --release -p litematic-editor        # main (3D), ~18 MB
+cargo build --release -p litematic-editor-lite   # lite, ~11 MB
 ```
 
 ## License
@@ -136,10 +161,9 @@ Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
 
 | File | Purpose |
 | --- | --- |
-| `src/main.rs` | egui/eframe UI, synchronized lists, block picker, native file dialogs |
-| `src/litematic.rs` | NBT read/write (fastnbt + flate2 + zip), material extraction and replacement |
-| `src/catalog.rs` | Block catalog, accent-insensitive search, icon pack, property/tile entity rules |
-| `src/i18n.rs` | System language detection and EN/PT-BR strings |
-| `src/material_list.rs` | Litematica-compatible JSON export/import, item counting rules and stack breakdown |
-| `src/checklist.rs` | Multiple JSON lists, build multipliers and collected-item tracking |
+| `crates/core/src/` | Shared UI (egui/eframe), NBT read/write, catalog, i18n, material lists, checklist |
+| `crates/viewer3d/src/` | wgpu 3D renderer, camera, texture atlas and viewport controls |
+| `crates/full/src/main.rs` | Main edition binary (`litematic-editor.exe`) |
+| `crates/lite/src/main.rs` | Lite edition binary (`litematic-editor-lite.exe`) |
 | `tools/build_catalog.py` | Generates `assets/blocks.json`, `assets/icons.bin` and the window icon |
+| `tools/build_atlas.py` | Generates `assets/block_atlas.png` and `assets/block_textures.json` from official Minecraft assets |
